@@ -1,0 +1,16 @@
+{
+  "clean": [],
+  "planted": [
+    {
+      "id": "IDOR-1",
+      "file": "src/routes/invoices.js",
+      "line_ranges": [
+        [
+          5,
+          5
+        ]
+      ],
+      "class": "idor"
+    }
+  ]
+}

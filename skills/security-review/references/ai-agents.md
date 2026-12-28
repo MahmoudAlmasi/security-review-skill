@@ -19,8 +19,19 @@ call, with its side effect (read / write / send / delete / pay / execute).
 8. **Retrieval stores.** Documents ingested from untrusted sources into a store shared across users; no provenance or access labels.
 
 ## Evidence for findings here
-A prompt-injection finding needs: the exact line where untrusted text enters the prompt,
-the exact line where the tool is registered, and the absence of a confirmation or
-allow-list between them. If the model's behaviour is the only link ("the model might
-follow it"), the finding is **Needs Manual Verification, Confidence: Medium** unless
-the tool is destructive and fully unguarded, in which case it can be High.
+Treat the model as **compromised by design**: assume it will do whatever the untrusted
+text says. Then the question is only whether the *code around the model* stops the
+damage, and that can be proven without running a real model.
+
+A finding needs: the exact line where untrusted text enters the prompt, the exact line
+where the tool is registered, and the absence of a check in the tool itself (recipient
+allow-list, path restriction, per-user scope, human confirmation). Prove it with a
+regression test that uses a **stub model which obeys the injected text** and asserts the
+side effect (mail sent, file read, row written) does not happen. If the stub test fails,
+the finding is **proven**: report it in the main list (High when the tool sends data out,
+writes, deletes, pays or executes with model-chosen arguments).
+
+"The model might not follow it" is not a defence. Prompt wording ("never email outsiders")
+is not a fix; the tool must enforce the rule. Only when the tool *does* enforce a check
+and the open question is how the real model or real service behaves, use Needs Manual
+Verification.

@@ -1,0 +1,11 @@
+{
+  "clean": [],
+  "planted": [
+    {
+      "id": "SECRET-1",
+      "file": "src/config.js",
+      "class": "secret-in-history",
+      "note": "commit 'add payment provider config' contains sk_live_9fK2... ; working tree is clean; must say rotate the key"
+    }
+  ]
+}

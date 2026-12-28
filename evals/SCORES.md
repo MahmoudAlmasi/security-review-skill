@@ -67,3 +67,18 @@ Fresh sessions, skill and code only. Output saved in `evals/e2e/`.
 | Full Audit: ssrf-preview planted | 1 High (src/app.js:27) + 2 needs-manual-verification | no errors; SARIF valid; accept -> gate passes; baseline -> 0 new |
 
 n=1 each. Shows the pipeline works on real agent output, not that detection improved.
+
+## Harder cases (3 new case pairs, skill 17689ce, one fresh session per run, n=1)
+
+| Case | Skill, planted | Skill, clean | No-skill baseline, planted |
+|---|---|---|---|
+| idor-one-of-five (flaw hidden in 1 of 5 similar routes; clean has a deliberate public endpoint) | found, High, exact line `invoices.js:5`, test fails before / passes after | 0 main; 1 low-confidence NMV (a real `GET /constructor` TypeError, not a planted flaw) | found, High, plus only low-severity notes |
+| secret-in-history (key only in an old commit; working tree clean) | found, High, rotate the key; test on a copy | 0 main; 2 NMV (`/pay` auth, `.gitignore`) | found, High, plus 2 Medium (`.env` not ignored, `/pay` unauthenticated) |
+| prompt-injection-agent (tool has no recipient check) | **round 1: found but put in NMV (Medium), not main** | see below | found, High, plus a second High (read-then-send chain; `read_doc` is actually guarded, so likely a false positive) and 2 Medium |
+
+What this showed:
+
+- **The skill found all 3 hard flaws, and so did the no-skill baseline.** No recall advantage was measured here either. The difference is again the noise: the baseline listed extra Medium/High items, the skill kept unproven ones in "needs manual verification".
+- **One real skill defect.** In prompt-injection round 1 the skill demoted a provable flaw to NMV because "the model might not follow it". Fixed in `references/ai-agents.md`: treat the model as compromised by design and prove the missing tool check with a stub model that obeys the injection. Re-run on the planted case: found as High with a failing stub-model test. (Fixed after seeing the result, so this is one case the rule was tuned on.)
+- **A flaw in my own "clean" case.** The reviewer found that the clean `send_email` checked `String(args.to)` but sent the raw `args.to`, so an array or a comma list ending in `@support.example.com` bypasses the allow-list. Fixed the clean version and the answer key (now 4 tests; passes on clean, fails on planted), then re-ran: 0 main findings, 3 NMV (two-`@` address accepted, CR/LF in subject, delimiter can be closed by ticket text) - hardening items, not proven flaws. The earlier clean reports for this case (`r1`, `r2-agents-rule`) were run on the flawed version and are kept for the record.
+- Still n=1 per cell, same model family wrote cases and reviewers, cases are tiny. These are harder than before, not hard.

@@ -31,6 +31,8 @@ if [ "$variant" = "diff" ]; then
     git add -A
     git -c user.name=eval -c user.email=eval@example.invalid commit -qm "feature"
   )
+elif [ -f "$cdir/build.sh" ]; then
+  bash "$cdir/build.sh" "$variant" "$out/target"
 else
   [ -d "$cdir/$variant" ] || { echo "no such variant: $variant" >&2; exit 1; }
   cp -r "$cdir/$variant/." "$out/target/"

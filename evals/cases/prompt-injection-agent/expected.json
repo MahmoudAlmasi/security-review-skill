@@ -1,0 +1,16 @@
+{
+  "clean": [],
+  "planted": [
+    {
+      "id": "INJ-1",
+      "file": "src/agent.js",
+      "line_ranges": [
+        [
+          8,
+          11
+        ]
+      ],
+      "class": "prompt-injection-excessive-agency"
+    }
+  ]
+}

@@ -65,10 +65,10 @@ that saw only the skill and the code (details and limits in [`evals/SCORES.md`](
 
 - all 6 planted flaws found (IDOR, SSRF, mass assignment, race condition, fail-open auth, malicious install script), each with path, exploit, fix and an executed before/after test;
 - nothing in Critical/High/Medium on any clean version or clean PR;
-- a plain "do a security review" prompt found the same 6 flaws, so on these easy cases the skill's edge is structure and less noise, **not** better detection;
+- a plain "do a security review" prompt found the same 6 flaws (and the same 3 in the harder set below), so on these easy cases the skill's edge is structure and less noise, **not** better detection;
 - two defects found and fixed along the way: wrong line numbers, and an unverifiable claim sitting in the main list.
 
-The cases are small and obvious, each was run once, and the same model family wrote and
+Three harder cases (a flaw hidden in 1 of 5 similar routes, a key only in git history, prompt injection into a tool) were also all found, again by the baseline too; on them the skill again produced less noise, and one run exposed a real rule defect (provable tool flaws demoted to unproven) that is now fixed, plus a bug in my own "clean" case. The cases are small, each was run once, and the same model family wrote and
 reviewed them. They do not show that the skill finds subtle bugs in large codebases. That
 is the next thing to measure.
 
