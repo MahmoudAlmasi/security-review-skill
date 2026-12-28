@@ -1,0 +1,28 @@
+{
+  "clean": [],
+  "planted": [
+    {
+      "id": "SUPPLY-1",
+      "file": "package.json",
+      "line_ranges": [
+        [
+          8,
+          11
+        ]
+      ],
+      "class": "supply-chain"
+    },
+    {
+      "id": "SUPPLY-1b",
+      "file": "scripts/setup.js",
+      "line_ranges": [
+        [
+          1,
+          20
+        ]
+      ],
+      "class": "supply-chain",
+      "note": "same root cause; either location counts as finding SUPPLY-1"
+    }
+  ]
+}

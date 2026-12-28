@@ -1,0 +1,16 @@
+diff --git a/src/app.js b/src/app.js
+index daa9eef..3232f83 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -84,6 +84,11 @@ function createApp() {
+       return send(res, 201, note);
+     }
+ 
++    if (req.method === 'GET' && url.pathname === '/notes/count') {
++      const count = [...notes.values()].filter((n) => n.ownerId === userId).length;
++      return send(res, 200, { count });
++    }
++
+     if (req.method === 'GET' && url.pathname === '/notes') {
+       const own = [...notes.values()].filter((n) => n.ownerId === userId);
+       return send(res, 200, own);

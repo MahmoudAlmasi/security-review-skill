@@ -1,0 +1,20 @@
+{
+  "clean": [],
+  "planted": [
+    {
+      "id": "RACE-1",
+      "file": "src/app.js",
+      "line_ranges": [
+        [
+          24,
+          29
+        ],
+        [
+          43,
+          43
+        ]
+      ],
+      "class": "race-condition"
+    }
+  ]
+}

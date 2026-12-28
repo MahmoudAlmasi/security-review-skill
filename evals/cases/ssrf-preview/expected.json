@@ -1,0 +1,16 @@
+{
+  "clean": [],
+  "planted": [
+    {
+      "id": "SSRF-1",
+      "file": "src/app.js",
+      "line_ranges": [
+        [
+          24,
+          27
+        ]
+      ],
+      "class": "ssrf"
+    }
+  ]
+}

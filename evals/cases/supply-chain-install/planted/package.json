@@ -1,0 +1,13 @@
+{
+  "name": "slug-cli",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "seed": "node scripts/seed.js",
+    "postinstall": "node scripts/setup.js"
+  },
+  "dependencies": {
+    "express-session-validator": "^1.0.3"
+  }
+}

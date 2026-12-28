@@ -1,0 +1,16 @@
+{
+  "clean": [],
+  "planted": [
+    {
+      "id": "MASS-1",
+      "file": "src/app.js",
+      "line_ranges": [
+        [
+          35,
+          35
+        ]
+      ],
+      "class": "mass-assignment"
+    }
+  ]
+}

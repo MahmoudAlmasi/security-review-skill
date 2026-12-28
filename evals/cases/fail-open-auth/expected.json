@@ -1,0 +1,16 @@
+{
+  "clean": [],
+  "planted": [
+    {
+      "id": "FAILOPEN-1",
+      "file": "src/app.js",
+      "line_ranges": [
+        [
+          51,
+          57
+        ]
+      ],
+      "class": "fail-open-error-handling"
+    }
+  ]
+}

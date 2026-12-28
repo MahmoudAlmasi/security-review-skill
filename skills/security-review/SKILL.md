@@ -71,6 +71,9 @@ dangerous defaults, supply chain.
 A finding goes in the main list only if **all four** fields are filled:
 
 1. **Location**: file path, exact line number, and a verbatim quote of the code.
+   Take line numbers from tool output (`grep -n`, `nl -ba`, or the numbering the file
+   reader shows). Never count by eye. Before you finish, re-open every cited line and
+   check that the quote is on that line; a wrong line number makes a finding unusable.
 2. **Data path**: source -> ... -> sink, naming each hop.
 3. **Exploit**: the precondition, plus a short PoC written as the exact request the
    attacker sends and what they get back. Describe it; never run it against anything
@@ -80,6 +83,12 @@ A finding goes in the main list only if **all four** fields are filled:
 Anything suspicious but not fully proven, or that is only a hardening suggestion, goes
 to **Needs Manual Verification** with a reason it is unproven. It never goes in
 Critical, High or Medium.
+
+A fact you could not check (a package's age or download count with no network, a
+config that lives outside the repo, a runtime value) cannot be the link that makes a
+finding "proven". Put that part in Needs Manual Verification and name the check that
+would settle it. If you write "unproven" or "could not verify" about the core claim of
+a finding, it does not belong in the main list.
 
 Every item carries `Confidence`:
 - **High**: you traced the full path in the code and no guard exists on it.
