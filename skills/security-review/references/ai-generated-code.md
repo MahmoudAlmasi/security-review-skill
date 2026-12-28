@@ -19,8 +19,4 @@ is absent.
 
 ## If the project itself is an AI app or agent
 
-- Prompt injection: untrusted text (web pages, emails, files, tool results) placed into a prompt that can trigger tools.
-- Tools with side effects (send, delete, pay, shell, file write) that run without a confirmation step or an allow-list.
-- Agent credentials broader than the task needs; one shared token for all users.
-- Model output rendered as HTML or executed as code or SQL without treating it as untrusted input.
-- Secrets or other users' data placed in the model context.
+Load `ai-agents.md`.

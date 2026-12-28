@@ -18,6 +18,14 @@ avoid noise. A short report of proven findings beats a long list of guesses.
 If the user did not say which, use Diff when there are uncommitted or branch changes,
 otherwise Full Audit. State the mode you chose in the first line of the report.
 
+**Diff mode procedure.** Get the change with `git diff <base>...HEAD` plus
+`git diff` and `git diff --cached` for uncommitted work (base = the default branch
+unless told otherwise). Read every changed file in full, not just the hunks. Then read
+what the changed code depends on: the auth/middleware that guards it, the helper it
+calls, the model/schema it writes. A diff that adds a route is reviewed against its
+nearest existing sibling route. A change with no security impact is a valid result:
+report "no provable findings" and do not invent hardening items to fill the report.
+
 ## 1. Preflight (deterministic tools first)
 
 If a shell is available, run `scripts/preflight.sh` from the project root. It runs
@@ -46,8 +54,13 @@ Work from the map, not from a generic checklist. Read only the reference files t
 match the project's stack:
 
 - `references/auth-idor.md` - always (access control, IDOR, multi-tenancy)
-- `references/web-api.md` - web apps and HTTP APIs
 - `references/ai-generated-code.md` - always (blind spots of agent-written code)
+- `references/web-api.md` - web apps and HTTP APIs
+- `references/node-ts.md` - project has `package.json`
+- `references/python.md` - project has Python web or service code
+- `references/ai-agents.md` - the project itself calls an LLM, defines tools, or runs an agent
+
+Do not load a reference that does not match the stack; it only costs context.
 
 Prioritise: broken access control, injection into sinks, SSRF, secrets, unsafe
 deserialization, race conditions on money/quota/limits, fail-open error handling,
@@ -78,7 +91,10 @@ Every item carries `Confidence`:
 For each High or Critical finding, propose a test in the project's own test framework
 (pytest, vitest, jest, go test, ...) that **fails before the fix and passes after**.
 Example: user A requests user B's resource id and must get 403/404, not 200.
-If you ran the test, say what you saw. If you did not, write "not executed".
+Run it twice when you can: once on the current code (it must fail), and once on a
+**temporary copy** with your fix applied (it must pass). Never edit the user's files
+to do this. Report each result separately: "fails before: executed", "passes after:
+executed" or "not executed".
 
 ## 6. Output format
 
