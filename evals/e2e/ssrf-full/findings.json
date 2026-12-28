@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "mode": "full",
+  "scope": "whole repo (src/app.js, test/basic.test.js)",
+  "tools_run": [],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "SSRF in /preview: allow-list defined but never enforced, any host fetched",
+      "bucket": "main",
+      "severity": "high",
+      "confidence": "high",
+      "class": "ssrf",
+      "location": {
+        "file": "src/app.js",
+        "start_line": 27,
+        "end_line": 27,
+        "quote": "const upstream = await fetchImpl(target.href);"
+      },
+      "data_path": "req.query.url (line 20) -> new URL (20) -> only protocol http/https checked (24) -> fetchImpl(target.href) (27) -> title extracted (29) and returned. ALLOWED_HOSTS (line 2) is never referenced.",
+      "exploit": "Precondition: any valid token (tok-alice). GET /preview?url=http://169.254.169.254/latest/meta-data/ with Authorization: Bearer tok-alice makes the server request the cloud metadata/internal address; same for http://127.0.0.1:PORT/ or internal 10.x hosts. Response is 200 with the <title> of the internal page (limited data return, but it works as a blind internal request/port scanner; default fetch also follows redirects, so an allowed or attacker host can 302 to internal targets).",
+      "fix": "Reject unless target.protocol === 'https:' and ALLOWED_HOSTS.has(target.hostname), and call fetchImpl(target.href, { redirect: 'error' }) (or re-validate each hop). Root cause: the allow-list constant is dead code. For non-allow-list use, also block private/link-local IPs after DNS resolution.",
+      "test": "/tmp/blind5/ssrf/out/ssrf.test.js: requests for 169.254.169.254, 127.0.0.1 and evil.test must not return 200 and fetch must not be called. Fails before: executed. Passes after: executed (on copy /tmp/blind5/ssrf/out/after)."
+    },
+    {
+      "id": "N1",
+      "title": "Redirect following and DNS rebinding even with an allow-list",
+      "bucket": "needs_manual_verification",
+      "confidence": "medium",
+      "class": "ssrf",
+      "location": {
+        "file": "src/app.js",
+        "start_line": 4,
+        "end_line": 4,
+        "quote": "function createApp({ fetchImpl = fetch } = {}) {"
+      },
+      "why_unproven": "Default global fetch follows redirects; whether an allow-listed host exposes an open redirect, or its DNS can be rebound, depends on external hosts. Check after applying F1."
+    },
+    {
+      "id": "N2",
+      "title": "Hardcoded static bearer token and no body-size/timeout limits on upstream fetch",
+      "bucket": "needs_manual_verification",
+      "confidence": "low",
+      "class": "authentication",
+      "location": {
+        "file": "src/app.js",
+        "start_line": 5,
+        "end_line": 5,
+        "quote": "const sessions = new Map([['tok-alice', 1]]);"
+      },
+      "why_unproven": "Likely an eval fixture; real token provisioning is outside this repo. upstream.text() (line 28) reads the whole body with no timeout or size cap, a possible resource-exhaustion hardening item, unproven."
+    }
+  ]
+}

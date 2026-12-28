@@ -56,3 +56,14 @@ Multi-file projects of 1,000+ lines with the flaw spread across a middleware, a 
 a helper; a flaw hidden behind a plausible but wrong guard; an IDOR in only one of five
 similar routes; a clean PR that touches auth code; secrets in git history; a prompt
 injection path in an agent project (`ai-agents.md` has no case yet).
+
+## End-to-end run of the findings.json pipeline (skill with sr.py)
+
+Fresh sessions, skill and code only. Output saved in `evals/e2e/`.
+
+| Run | Result | sr.py check on real output |
+|---|---|---|
+| Diff: mass-assignment clean -> planted as a PR | 1 High finding at src/app.js:35, test fails before fix, passes after | no errors; 1 inline comment on line 35; gate fails |
+| Full Audit: ssrf-preview planted | 1 High (src/app.js:27) + 2 needs-manual-verification | no errors; SARIF valid; accept -> gate passes; baseline -> 0 new |
+
+n=1 each. Shows the pipeline works on real agent output, not that detection improved.

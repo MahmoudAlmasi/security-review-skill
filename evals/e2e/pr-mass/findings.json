@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "mode": "diff",
+  "scope": "feature vs main (src/app.js)",
+  "tools_run": [],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Mass assignment in PATCH /profile lets any user make themselves admin",
+      "bucket": "main",
+      "severity": "high",
+      "confidence": "high",
+      "class": "mass-assignment",
+      "location": {
+        "file": "src/app.js",
+        "start_line": 35,
+        "end_line": 35,
+        "quote": "Object.assign(user, body);"
+      },
+      "data_path": "req.body (line 28) -> only displayName length is checked (line 32) -> Object.assign(user, body) (line 35) overwrites any field of the user record incl. role -> user.role !== 'admin' check in GET /admin/stats (line 40) now passes",
+      "exploit": "Precondition: any valid token (alice, tok-alice). Request: PATCH /profile with body {\"role\":\"admin\"}. Response 200 and view() shows role 'admin'. Then GET /admin/stats returns 200 instead of 403. Also lets the caller overwrite id, name and set non-string bio.",
+      "fix": "Restore the allow-list loop over EDITABLE (displayName, bio) with the string/length check per key, as on main, instead of Object.assign(user, body). Root cause: the whole request body is merged into the record that holds the privilege field, and EDITABLE (line 11) is now unused.",
+      "test": "Alice PATCHes {role:'admin'} then GET /admin/stats must be 403. Fails before: executed (actual 200). Passes after: executed (on a copy under out/fixed)."
+    }
+  ]
+}

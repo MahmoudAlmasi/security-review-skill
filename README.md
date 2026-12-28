@@ -23,9 +23,34 @@ skills/security-review/
     node-ts.md                  Node.js / TypeScript
     python.md                   Python
     ai-agents.md                projects that call an LLM or define tools
+    findings-schema.md          the findings.json format
   scripts/preflight.sh          optional, never installs anything
+  scripts/sr.py                 validate, triage, baseline, SARIF, PR comments, gate (stdlib Python)
+integrations/github-actions/    PR workflow template (not yet run on GitHub)
+tests/                          unit tests for sr.py
 evals/                          cases, scripts and scores (see evals/README.md)
 ```
+
+## CI and triage (`sr.py`)
+
+The agent writes `.security-review/findings.json`; a plain script, not the model, does the rest:
+
+```
+python3 skills/security-review/scripts/sr.py check .security-review/findings.json --root .
+python3 skills/security-review/scripts/sr.py gate  .security-review/findings.checked.json --fail-on high
+```
+
+- **Evidence check**: every main finding needs path, exploit and fix, and the quoted code must really be on the cited line, otherwise it is rejected.
+- **Accepted risks**: `sr.py accept <fingerprint> --reason ... --days 90` writes `accepted.json`. Entries expire and then count as open again.
+- **Baseline**: `sr.py baseline-save` marks today's findings as known; later runs report only what is new. Fingerprints survive line shifts.
+- **SARIF 2.1.0** (`sr.py sarif`) for GitHub code scanning and other tools.
+- **PR comments** (`sr.py comments`) only on lines that are in the diff, with @mentions neutralized.
+- **Gate** (`sr.py gate`) returns a non-zero exit code for open findings above a severity and confidence.
+
+A ready workflow is in [`integrations/github-actions/`](integrations/github-actions/README.md).
+Tested: `python3 -m unittest discover -s tests` and two fresh-session runs (a Diff review of a PR and
+a Full Audit) whose real output passed `check`, produced an inline comment on the right line and
+valid SARIF. **Not tested: the workflow on GitHub itself.**
 
 ## Install
 

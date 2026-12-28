@@ -59,6 +59,7 @@ match the project's stack:
 - `references/node-ts.md` - project has `package.json`
 - `references/python.md` - project has Python web or service code
 - `references/ai-agents.md` - the project itself calls an LLM, defines tools, or runs an agent
+- `references/findings-schema.md` - always, at the end (format of `findings.json`)
 
 Do not load a reference that does not match the stack; it only costs context.
 
@@ -125,3 +126,30 @@ Mode: Diff | Full Audit      Scope: <what was reviewed>      Tools run: <list or
 ```
 
 If you found nothing provable, say so plainly. Do not pad the report.
+
+## 7. Machine-readable output, triage and baseline
+
+After the Markdown report, write the same findings to `.security-review/findings.json`
+(format in `references/findings-schema.md`) and run, from the project root:
+
+```
+python3 <this skill folder>/scripts/sr.py check .security-review/findings.json --root .
+```
+
+- Fix every error it prints and run it again. The usual error is a cited line number
+  that does not hold the quoted code: the message tells you the real line.
+- The script applies the user's accepted risks (`.security-review/accepted.json`) and
+  compares with the baseline (`.security-review/baseline.json`). Still report
+  everything you find; do not drop a finding because you think it was accepted.
+- If a baseline exists, say in the report which findings are **new** and which were
+  **fixed since the baseline**. In Diff mode do not claim anything is fixed.
+- If an accepted risk has expired, treat it as open and say so.
+- **Never** run `sr.py accept`, `sr.py baseline-save`, or edit `accepted.json` or
+  `baseline.json` yourself unless the user asked for exactly that. Accepting a risk or
+  moving the baseline is the user's decision.
+- No Python or no shell: still write `findings.json`, and say in the report that the
+  check was not run.
+
+**CI mode** (the prompt says so, or `CI=true`): do not ask questions. Review in Diff
+mode against the base branch, write `.security-review/findings.json`, run the check,
+and stop. The workflow turns the result into SARIF, inline PR comments and an exit code.

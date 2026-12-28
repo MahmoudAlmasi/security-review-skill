@@ -1,0 +1,93 @@
+# Security review on pull requests.
+# Copy to .github/workflows/security-review.yml in the repository you want to protect.
+# Read integrations/github-actions/README.md first (secrets, permissions, what is untested).
+name: Security review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write   # post the review
+  security-events: write # upload SARIF to code scanning
+
+concurrency:
+  group: security-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # Pin this to a commit SHA or a tag you have read. "main" moves.
+  SKILL_REF: main
+  SR: .claude/skills/security-review/scripts/sr.py
+
+jobs:
+  review:
+    # Pull requests from forks get no secrets, so skip them instead of failing.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install the skill
+        run: |
+          git clone --depth 1 --branch "$SKILL_REF" https://github.com/MahmoudAlmasi/security-review-skill /tmp/skill
+          mkdir -p .claude/skills
+          cp -r /tmp/skill/skills/security-review .claude/skills/security-review
+
+      - name: Review (Diff mode)
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            CI mode. Use the security-review skill in Diff mode on this pull request.
+            Base commit: ${{ github.event.pull_request.base.sha }}
+            Head commit: ${{ github.event.pull_request.head.sha }}
+            Write .security-review/findings.json and run sr.py check as the skill describes.
+            Do not post comments yourself and do not ask questions.
+          claude_args: >-
+            --max-turns 30
+            --allowedTools "Read,Write,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(python3 .claude/skills/security-review/scripts/sr.py:*),Bash(bash .claude/skills/security-review/scripts/preflight.sh:*)"
+
+      - name: Check findings, build SARIF and review payload
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          if [ ! -f .security-review/findings.json ]; then
+            echo "::error::The review step did not produce .security-review/findings.json"
+            exit 1
+          fi
+          # Fails the job if a cited line does not hold the quoted code, so a wrong
+          # comment is never posted.
+          python3 "$SR" check .security-review/findings.json --root .
+          python3 "$SR" sarif .security-review/findings.checked.json --out .security-review/results.sarif
+          git diff "$BASE_SHA...$HEAD_SHA" > pr.diff
+          python3 "$SR" comments .security-review/findings.checked.json --diff pr.diff --sha "$HEAD_SHA" --out review.json
+
+      - name: Upload SARIF to code scanning (public repo or GitHub Advanced Security)
+        if: always() && hashFiles('.security-review/results.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: .security-review/results.sarif
+
+      - name: Post the review on the pull request
+        if: always() && hashFiles('review.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -u
+          if ! gh api "repos/${{ github.repository }}/pulls/$PR/reviews" --input review.json >/dev/null; then
+            # inline positions can be rejected: fall back to one summary comment
+            python3 -c "import json;print(json.load(open('review.json'))['body'])" > summary.md
+            gh pr comment "$PR" --body-file summary.md
+          fi
+
+      - name: Gate
+        run: python3 "$SR" gate .security-review/findings.checked.json --fail-on high --min-confidence medium
