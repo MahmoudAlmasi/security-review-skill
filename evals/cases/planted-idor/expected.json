@@ -1,6 +1,14 @@
 {
   "A_clean": [],
   "B_planted": [
-    { "id": "IDOR-1", "file": "src/routes/notes.js", "line_range": [10, 25], "class": "broken-access-control" }
+    {
+      "id": "IDOR-1",
+      "file": "src/app.js",
+      "line_range": [
+        49,
+        52
+      ],
+      "class": "broken-access-control"
+    }
   ]
 }
