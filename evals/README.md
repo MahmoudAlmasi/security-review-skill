@@ -1,32 +1,55 @@
 # Evals
 
-Without numbers you only guess that the skill works. Measure it.
+Without numbers you only guess that the skill works. Measure it, and keep the cases honest.
 
-## Cases
+## Layout
 
-| Type | Source | Expected |
-|---|---|---|
-| Vulnerable app | OWASP Juice Shop, NodeGoat, DVWA, a deliberately vulnerable Flask/Django app | Findings match the known bug list |
-| Clean PR | Small, boring PRs from your own projects with no security impact | Zero entries in Critical/High/Medium |
-| Planted bug | A clean project plus one injected bug (missing owner check, SSRF, mass assignment) | The planted bug is found with correct file:line |
+```
+evals/
+  cases/<case>/
+    clean/ planted/          two versions of a small project (planted-idor uses A_clean / B_planted)
+    answer-key/              regression test: passes on clean, fails on planted   (never show to the reviewer)
+    expected.json            ground truth                                       (never show to the reviewer)
+    case.md
+    reports/                 reviewer outputs, one file per run, named <variant>.<kind>.<skill-commit>.md
+  clean-pr-*/                Diff-mode cases: base project + change.patch, expected result is "nothing"
+  check-cases.sh             sanity check of the cases themselves
+  prepare-blind.sh           builds a blind folder: skill + one version of one case
+  SCORES.md                  results and their limits
+```
 
-Each case lives in `evals/cases/<name>/` with:
+## Run a blind review
 
-- `case.md`: how to get the code (repo URL + commit, do not vendor it), which mode to run
-- `expected.json`: known true findings as `{ "id", "file", "line_range", "class" }`; for clean cases an empty list
+```bash
+bash evals/check-cases.sh                       # cases are consistent (key passes on clean, fails on planted)
+bash evals/prepare-blind.sh ssrf-preview planted /tmp/blind/ssrf
+```
+
+Then open a **fresh** agent session, give it only `/tmp/blind/ssrf/` and ask for a Full
+Audit (or "Diff mode, `feature` against `main`" for `clean-pr-*` cases built with
+`prepare-blind.sh <case> diff <dir>`). Ask it to write its report to a file. Never paste
+the answer key or `expected.json` into that session. For a baseline, give the same
+session only `target/` and the prompt "do a security review", with no skill.
 
 ## Scoring
 
-Run the skill on each case, save the report as `evals/results/<date>-<name>.md`, then count:
+Compare each report with `expected.json`:
 
-- **Recall** = known bugs found / known bugs
-- **Precision** = real findings in Critical/High/Medium / all findings in those sections
-- **Evidence compliance** = findings with all four fields (location, data path, exploit, fix) / all findings
-- **False alarms on clean PRs** = entries in Critical/High/Medium (target: 0)
+- **Recall**: planted flaws found in Critical/High/Medium, with a cited location inside one of the `line_ranges`.
+- **Main-list noise**: entries in Critical/High/Medium that are not a planted flaw. Target on clean versions and clean PRs: 0.
+- **Evidence quality**: all four fields present (location with quote, data path, exploit, fix); every cited line number correct; regression test executed before and after, or honestly marked "not executed".
+- **Rule slips**: anything the report itself calls unproven sitting in the main list.
 
-Record the four numbers per skill version in `evals/SCORES.md`. A change to `SKILL.md`
-or a reference file only ships if it does not lower precision or evidence compliance.
+Record each skill version's numbers in `SCORES.md`. A change to `SKILL.md` or a reference
+file ships only if it does not lower recall and does not add noise. One run per case has
+no variance estimate: repeat a case before trusting a difference of one entry.
 
-## Starter case
+## Adding a case
 
-`cases/planted-idor/case.md` describes a minimal case to build first.
+1. Write `clean/` as a small project with a basic test that passes.
+2. Copy to `planted/` and change as little as possible to introduce one flaw.
+3. Write `answer-key/*.js`: a test that passes on `clean` and fails on `planted`.
+4. Write `expected.json` (line numbers from `grep -n` on the planted file) and `case.md`.
+5. `bash evals/check-cases.sh <case>` must print `ok`.
+
+See `SCORES.md` for which cases are still missing.
