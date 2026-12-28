@@ -77,6 +77,10 @@ is the next thing to measure.
 Early version. Not a replacement for a professional audit or penetration test. The skill
 reports what it can prove from the code it was given; absence of findings is not proof of safety.
 
+## Author
+
+Built by Mahmoud Almasi, Android and AI developer, Frankfurt.
+
 ## License
 
 MIT
